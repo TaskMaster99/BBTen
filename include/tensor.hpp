@@ -5,11 +5,21 @@
 #include <stdexcept>
 #include <vector>
 #include <numeric>
+#include <memory>
 #include <print>
 #include <span>
 
 
 namespace bbt {
+
+template<typename T>
+struct TensorNode
+{
+    std::vector<T>                              data;
+    std::vector<std::size_t>                    shape;
+    std::vector<std::size_t>                    stride;
+    std::vector<std::shared_ptr<TensorNode<T>>> operand;
+};
 
 /**
  * @brief Tensor class which handle different dimension. The value are stored in flat data vector
@@ -23,15 +33,14 @@ class Tensor
 {
 
     private:
-    std::vector<T>           data;
-    std::vector<std::size_t> shape;
-    std::vector<std::size_t> stride;
+    std::shared_ptr<TensorNode<T>> node;
 
     void constructor_helper()
     {
+        node->stride.resize(node->shape.size());
         std::size_t total_size = 1ULL;
         bool has_zero          = false;
-        for(auto start = shape.rbegin(); start != shape.rend();++start)
+        for(auto start = node->shape.rbegin(); start != node->shape.rend();++start)
         {
             if(!*start)
             {
@@ -43,18 +52,18 @@ class Tensor
 
         if(!has_zero)
         {
-            std::size_t i = stride.size();
-            for(auto start = shape.rbegin(); start != shape.rend();++start)
+            std::size_t i = node->stride.size();
+            for(auto start = node->shape.rbegin(); start != node->shape.rend();++start)
             {
                 if(total_size > std::numeric_limits<std::size_t>::max()/(*start))
                     throw::std::invalid_argument("Overflow on the shape");
 
-                stride[--i] = total_size;
+                node->stride[--i] = total_size;
                 total_size *= *start;
             }   
         }
 
-        if(total_size != data.size())
+        if(total_size != node->data.size())
             throw::std::invalid_argument("Incompatibility between the shape and the data size");
     }
 
@@ -62,52 +71,52 @@ class Tensor
     Tensor(
         const std::vector<std::size_t>& s,
         const std::vector<T>& d
-    ) : data(d), shape(s)
+    ) : node(std::make_shared<TensorNode<T>>(TensorNode<T>()))
     {
-        stride.resize(shape.size());
-
+        node->shape = s;
+        node->data = d;
         constructor_helper();
     }
 
     Tensor(
         std::vector<std::size_t>&& s,
         std::vector<T>&& d
-    ) : data(std::move(d)), shape(std::move(s))
+    ) : node(std::make_shared<TensorNode<T>>(TensorNode<T>()))
     {
-        stride.resize(shape.size());
-
+        node->shape = std::move(s);
+        node->data  = std::move(d);
         constructor_helper();
     }
 
 
     const std::vector<T>& get_data() const 
     {
-        return data;
+        return node->data;
     }
 
     std::vector<T>& get_data() 
     {
-        return data;
+        return node->data;
     }
 
     const std::vector<std::size_t>& get_shape() const 
     {
-        return shape;
+        return node->shape;
     }
 
     std::vector<std::size_t>& get_shape() 
     {
-        return shape;
+        return node->shape;
     }
 
     const std::vector<std::size_t>& get_stride() const 
     {
-        return stride;
+        return node->stride;
     }
 
     std::vector<std::size_t>& get_stride() 
     {
-        return stride;
+        return node->stride;
     }
 
     template<typename... Indices>
@@ -115,12 +124,12 @@ class Tensor
     {
         std::vector<std::size_t> ind = {static_cast<std::size_t>(index)...};
 
-        std::size_t flat_index = std::inner_product(ind.begin(), ind.end(), stride.begin(), 0ULL);
+        std::size_t flat_index = std::inner_product(ind.begin(), ind.end(), node->stride.begin(), 0ULL);
 
-        if(flat_index >= data.size())
+        if(flat_index >= node->data.size())
             throw::std::invalid_argument("Indices out of size");
 
-        return data[flat_index];
+        return node->data[flat_index];
     }
 
     template<typename... Indices>
@@ -128,12 +137,12 @@ class Tensor
     {
         std::vector<std::size_t> ind = {static_cast<std::size_t>(index)...};
 
-        std::size_t flat_index = std::inner_product(ind.begin(), ind.end(), stride.begin(), 0ULL);
+        std::size_t flat_index = std::inner_product(ind.begin(), ind.end(), node->stride.begin(), 0ULL);
 
-        if(flat_index >= data.size())
+        if(flat_index >= node->data.size())
             throw::std::invalid_argument("Indices out of size");
 
-        return data[flat_index];
+        return node->data[flat_index];
     }
 
 
