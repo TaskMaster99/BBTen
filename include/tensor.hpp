@@ -9,9 +9,28 @@
 #include <print>
 #include <span>
 
+constexpr float tolerance = 1e-8;
+
 
 namespace bbt {
 
+enum OP_TYPE
+{
+    NONE,
+    PLUS,
+    SUB,
+    MUL,
+    DIV
+};
+
+/**
+ * @brief Tensor node struct which handle different dimension. The value are stored in flat data vector
+ * @param data flat array containing tensor values
+ * @param shape array containing the dimension of the tensor
+ * @param stride array containing the strides of the tensor 
+ * @param operand pointers to childs/operends TensorNode
+ * @tparam T datatype
+ */
 template<typename T>
 struct TensorNode
 {
@@ -19,15 +38,10 @@ struct TensorNode
     std::vector<std::size_t>                    shape;
     std::vector<std::size_t>                    stride;
     std::vector<std::shared_ptr<TensorNode<T>>> operand;
+    OP_TYPE                                     op_type = OP_TYPE::NONE;
 };
 
-/**
- * @brief Tensor class which handle different dimension. The value are stored in flat data vector
- * @param data flat array containing tensor values
- * @param shape array containing the dimension of the tensor
- * @param stride array containing the strides of the tensor 
- * @tparam T datatype
- */
+
 template<typename T>
 class Tensor
 {
@@ -65,6 +79,28 @@ class Tensor
 
         if(total_size != node->data.size())
             throw::std::invalid_argument("Incompatibility between the shape and the data size");
+    }
+
+    friend Tensor binary_operation(
+        const Tensor& A, 
+        const Tensor& B,
+        OP_TYPE op_type,
+        auto op
+    )
+    {
+        std::vector<T> data(A.node->data.size());
+
+        for(std::size_t i = 0; i < data.size(); ++i)
+        {
+            data[i] = op(A.node->data[i], B.node->data[i]);
+        }
+
+        Tensor C =  {A.node->shape, data};
+
+        C.node->operand = {A.node, B.node};
+        C.node->op_type = op_type;
+
+        return C;
     }
 
     public:
@@ -145,7 +181,59 @@ class Tensor
         return node->data[flat_index];
     }
 
+    Tensor operator+(const Tensor& A)
+    {
+        return binary_operation(
+            *this, 
+            A,
+            OP_TYPE::PLUS,
+            [](const T a, const T b)->T
+            {
+                return a + b;
+            }
+        );
+    }
 
+    Tensor operator-(const Tensor& A)
+    {
+        return binary_operation(
+            *this, 
+            A,
+            OP_TYPE::SUB,
+            [](const T a, const T b)->T
+            {
+                return a - b;
+            }
+        );
+    }
+
+    Tensor operator*(const Tensor& A)
+    {
+        return binary_operation(
+            *this, 
+            A,
+            OP_TYPE::MUL,
+            [](const T a, const T b)->T
+            {
+                return a * b;
+            }
+        );
+    }
+
+    Tensor operator/(const Tensor& A)
+    {
+        return binary_operation(
+            *this, 
+            A,
+            OP_TYPE::DIV,
+            [](const T a, const T b)->T
+            {
+                if(static_cast<T>(0) <= b  && b <= static_cast<T>(tolerance))
+                    throw::std::runtime_error("Division by zero forbidden");
+                return a / b;
+            }
+        );
+    }
 
 };
 

@@ -5,7 +5,6 @@
 
 TEST_CASE( "Tensor init", "[Tensor]" )
 {
-
     bbt::Tensor<double> A = {
         {},
         {2}
@@ -73,5 +72,237 @@ TEST_CASE( "Tensor init", "[Tensor]" )
     REQUIRE(D(1,0,2) == 9);
     REQUIRE(D(1,1,0) == 10);
     REQUIRE(D(1,1,1) == 11);
-    REQUIRE(D(1,1,2) == 12);
+    REQUIRE(D(1,1,2) == 12);    
+}
+
+TEST_CASE( "Tensor binary operation scalar", "[Tensor]" )
+{
+    bbt::Tensor<double> A  = 
+    {
+        {},{2}
+    };
+
+    bbt::Tensor<double> B  = 
+    {
+        {},{3.5}
+    };
+
+    auto C = A + B;
+    auto D = A - B;
+    auto E = A * B;
+    auto F = A / B;
+
+
+    REQUIRE(C.get_shape().empty());
+    REQUIRE(C.get_stride().empty());
+    REQUIRE(C.get_data()   == std::vector<double>{5.5});
+
+    REQUIRE(D.get_shape().empty());
+    REQUIRE(D.get_stride().empty());
+    REQUIRE(D.get_data()   == std::vector<double>{-1.5});    
+
+    REQUIRE(E.get_shape().empty());
+    REQUIRE(E.get_stride().empty());
+    REQUIRE(E.get_data()   == std::vector<double>{7});
+
+    REQUIRE(F.get_shape().empty());
+    REQUIRE(F.get_stride().empty());
+    REQUIRE(F.get_data()   == std::vector<double>{0.5714285714285714});
+}
+
+TEST_CASE( "Tensor binary operation 1D", "[Tensor]" )
+{
+    bbt::Tensor<double> A  = 
+    {
+        {3},{1, 2, 3}
+    };
+
+    bbt::Tensor<double> B  = 
+    {
+        {3},{1, 2, 3}
+    };
+
+    auto C = A + B;
+    auto D = A - B;
+    auto E = A * B;
+    auto F = A / B;
+
+
+    REQUIRE(C.get_shape()   == std::vector<std::size_t>{3});
+    REQUIRE(C.get_stride()  == std::vector<std::size_t>{1});
+    REQUIRE(C.get_data()    == std::vector<double>{2, 4, 6});
+
+    REQUIRE(D.get_shape()   == std::vector<std::size_t>{3});
+    REQUIRE(D.get_stride()  == std::vector<std::size_t>{1});
+    REQUIRE(D.get_data()    == std::vector<double>{0, 0, 0});
+
+    REQUIRE(E.get_shape()   == std::vector<std::size_t>{3});
+    REQUIRE(E.get_stride()  == std::vector<std::size_t>{1});
+    REQUIRE(E.get_data()    == std::vector<double>{1, 4, 9});
+
+    REQUIRE(F.get_shape()   == std::vector<std::size_t>{3});
+    REQUIRE(F.get_stride()  == std::vector<std::size_t>{1});
+    REQUIRE(F.get_data()    == std::vector<double>{1, 1, 1});
+}
+
+TEST_CASE( "Tensor binary operation 2D", "[Tensor]" )
+{
+    bbt::Tensor<double> A  = 
+    {
+        {3,3},
+        {
+            1, 2, 3,
+            1, 2, 3,
+            1, 2, 3
+        }
+    };
+
+    bbt::Tensor<double> B  = 
+    {
+        {3,3},
+        {
+            1, 2, 3,
+            1, 2, 3,
+            1, 2, 3
+        }
+    };
+
+    auto C = A + B;
+    auto D = A - B;
+    auto E = A * B;
+    auto F = A / B;
+
+
+    REQUIRE(C.get_shape()   == std::vector<std::size_t>{3, 3});
+    REQUIRE(C.get_stride()  == std::vector<std::size_t>{3,1});
+    REQUIRE(C.get_data()    == std::vector<double>{2, 4, 6, 2, 4, 6, 2, 4, 6});
+
+    REQUIRE(D.get_shape()   == std::vector<std::size_t>{3, 3});
+    REQUIRE(D.get_stride()  == std::vector<std::size_t>{3,1});
+    REQUIRE(D.get_data()    == std::vector<double>{0, 0, 0, 0, 0, 0, 0, 0, 0});
+
+    REQUIRE(E.get_shape()   == std::vector<std::size_t>{3, 3});
+    REQUIRE(E.get_stride()  == std::vector<std::size_t>{3, 1});
+    REQUIRE(E.get_data()    == std::vector<double>{1, 4, 9, 1, 4, 9, 1, 4, 9});
+
+    REQUIRE(F.get_shape()   == std::vector<std::size_t>{3, 3});
+    REQUIRE(F.get_stride()  == std::vector<std::size_t>{3, 1});
+    REQUIRE(F.get_data()    == std::vector<double>{1, 1, 1, 1, 1, 1, 1, 1, 1});
+}
+
+
+TEST_CASE( "Tensor binary operation 3D", "[Tensor]" )
+{
+    bbt::Tensor<double> A  = 
+    {
+        {3,3, 3},
+        {
+            1, 2, 3,
+            1, 2, 3,
+            1, 2, 3,
+
+            1, 2, 3,
+            1, 2, 3,
+            1, 2, 3,
+
+            1, 2, 3,
+            1, 2, 3,
+            1, 2, 3
+        }
+    };
+
+    bbt::Tensor<double> B  = 
+    {
+        {3,3, 3},
+        {
+            1, 2, 3,
+            1, 2, 3,
+            1, 2, 3,
+
+            1, 2, 3,
+            1, 2, 3,
+            1, 2, 3,
+
+            1, 2, 3,
+            1, 2, 3,
+            1, 2, 3
+        }
+    };
+
+    auto C = A + B;
+    auto D = A - B;
+    auto E = A * B;
+    auto F = A / B;
+
+
+    REQUIRE(C.get_shape()   == std::vector<std::size_t>{3, 3, 3});
+    REQUIRE(C.get_stride()  == std::vector<std::size_t>{9, 3,1});
+    REQUIRE(C.get_data()    == std::vector<double>
+    {
+        2, 4, 6, 
+        2, 4, 6, 
+        2, 4, 6,
+    
+        2, 4, 6, 
+        2, 4, 6, 
+        2, 4, 6,
+
+        2, 4, 6, 
+        2, 4, 6, 
+        2, 4, 6
+    }
+    );
+
+    REQUIRE(D.get_shape()   == std::vector<std::size_t>{3, 3, 3});
+    REQUIRE(D.get_stride()  == std::vector<std::size_t>{9,3,1});
+    REQUIRE(D.get_data()    == std::vector<double>
+    {
+        0, 0, 0, 
+        0, 0, 0, 
+        0, 0, 0,
+    
+        0, 0, 0, 
+        0, 0, 0, 
+        0, 0, 0,
+
+        0, 0, 0, 
+        0, 0, 0, 
+        0, 0, 0
+    }
+    );
+
+    REQUIRE(E.get_shape()   == std::vector<std::size_t>{3, 3, 3});
+    REQUIRE(E.get_stride()  == std::vector<std::size_t>{9, 3, 1});
+    REQUIRE(E.get_data()    == std::vector<double>
+    {
+        1, 4, 9, 
+        1, 4, 9, 
+        1, 4, 9,
+
+        1, 4, 9, 
+        1, 4, 9, 
+        1, 4, 9,
+
+        1, 4, 9, 
+        1, 4, 9, 
+        1, 4, 9
+    }
+    );
+
+    REQUIRE(F.get_shape()   == std::vector<std::size_t>{3, 3, 3});
+    REQUIRE(F.get_stride()  == std::vector<std::size_t>{9, 3, 1});
+    REQUIRE(F.get_data()    == std::vector<double>
+    {
+        1, 1, 1, 
+        1, 1, 1, 
+        1, 1, 1,
+
+        1, 1, 1, 
+        1, 1, 1, 
+        1, 1, 1,
+
+        1, 1, 1, 
+        1, 1, 1, 
+        1, 1, 1
+    });
 }
