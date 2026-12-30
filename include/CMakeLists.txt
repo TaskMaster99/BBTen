@@ -2,6 +2,7 @@ add_library(bbt INTERFACE)
 
 set(MY_HEADERS
   ${CMAKE_CURRENT_SOURCE_DIR}/tensor.hpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/kernel.hpp
 )
 
 set(COMPILE_CONFIG -O3 -Wextra -Wall -Werror -march=native)

@@ -2,6 +2,7 @@
 #include <catch2/matchers/catch_matchers_floating_point.hpp>
 #include <cstddef>
 #include "tensor.hpp"
+#include "kernel.hpp"
 
 TEST_CASE( "Tensor init", "[Tensor]" )
 {
@@ -305,4 +306,82 @@ TEST_CASE( "Tensor binary operation 3D", "[Tensor]" )
         1, 1, 1, 
         1, 1, 1
     });
+}
+
+
+TEST_CASE( "Tensor gemm operation 2D", "[Tensor]" )
+{
+    bbt::Tensor<double> A  = 
+    {
+        {3,3},
+        {
+            1, 2, 3,
+            1, 2, 3,
+            1, 2, 3
+        }
+    };
+
+    bbt::Tensor<double> B  = 
+    {
+        {3,3},
+        {
+            1, 2, 3,
+            1, 2, 3,
+            1, 2, 3
+        }
+    };
+
+    bbt::Tensor<double> CZero  = 
+    {
+        {3,3},
+        {
+            0, 0, 0,
+            0, 0, 0,
+            0, 0, 0
+        }
+    };
+
+    bbt::Tensor<double> CNonZero  = 
+    {
+        {3,3},
+        {
+            2.3, 0.5, 8,
+            1, 0, 0,
+            0, 3, 1
+        }
+    };
+
+    bbt::Tensor<double> alpha = 
+    {
+        {},
+        {4.5}
+    };
+
+    bbt::Tensor<double> beta = 
+    {
+        {},
+        {0.5}
+    };
+
+    auto C1 = bbt::gemm(alpha, A, B, beta, CZero);
+    auto C2 = bbt::gemm(alpha, A, B, beta, CNonZero);
+
+    auto C3 = bbt::gemm_block(alpha, A, B, beta, CZero, 32);
+    auto C4 = bbt::gemm_block(alpha, A, B, beta, CNonZero, 32);
+
+    REQUIRE(C1.get_shape()   == std::vector<std::size_t>{3, 3});
+    REQUIRE(C1.get_stride()  == std::vector<std::size_t>{3,1});
+    REQUIRE(C1.get_data()    == std::vector<double>{27, 54, 81, 27, 54, 81, 27, 54, 81});
+
+    REQUIRE(C2.get_shape()   == std::vector<std::size_t>{3, 3});
+    REQUIRE(C2.get_stride()  == std::vector<std::size_t>{3,1});
+    REQUIRE(C2.get_data()    == std::vector<double>{28.15, 54.25, 85, 27.5, 54, 81, 27, 55.5, 81.5});
+
+    REQUIRE(C3.get_shape()   == std::vector<std::size_t>{3, 3});
+    REQUIRE(C3.get_stride()  == std::vector<std::size_t>{3,1});
+    REQUIRE(C3.get_data()    == std::vector<double>{27, 54, 81, 27, 54, 81, 27, 54, 81});
+
+    REQUIRE(C4.get_shape()   == std::vector<std::size_t>{3, 3});
+    REQUIRE(C4.get_stride()  == std::vector<std::size_t>{3,1});
+    REQUIRE(C4.get_data()    == std::vector<double>{28.15, 54.25, 85, 27.5, 54, 81, 27, 55.5, 81.5});
 }

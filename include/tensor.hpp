@@ -10,6 +10,7 @@
 #include <span>
 
 constexpr float tolerance = 1e-8;
+constexpr float max_tolerance = 1e-16;
 
 
 namespace bbt {
@@ -20,7 +21,8 @@ enum OP_TYPE
     PLUS,
     SUB,
     MUL,
-    DIV
+    DIV,
+    GEMM
 };
 
 /**
@@ -38,6 +40,8 @@ struct TensorNode
     std::vector<std::size_t>                    shape;
     std::vector<std::size_t>                    stride;
     std::vector<std::shared_ptr<TensorNode<T>>> operand;
+    std::size_t                                 flat_size;
+    bool                                        isFullOfZero;
     OP_TYPE                                     op_type = OP_TYPE::NONE;
 };
 
@@ -64,6 +68,15 @@ class Tensor
             }
         }
 
+        for(const auto& d : node->data)
+        {
+            if(d < static_cast<T>(0) || d > static_cast<T>(max_tolerance))
+            {
+                node->isFullOfZero = false;
+                break;
+            }
+        }
+
         if(!has_zero)
         {
             std::size_t i = node->stride.size();
@@ -79,6 +92,8 @@ class Tensor
 
         if(total_size != node->data.size())
             throw::std::invalid_argument("Incompatibility between the shape and the data size");
+
+        node->flat_size = total_size;
     }
 
     friend Tensor binary_operation(
@@ -125,6 +140,20 @@ class Tensor
     }
 
 
+    const T& get_data(std::size_t flat_index) const
+    {
+        if(flat_index >= node->flat_size)
+            throw::std::invalid_argument("Index out of size");
+        return node->data[flat_index];
+    }
+
+    T& get_data(std::size_t flat_index)
+    {
+        if(flat_index >= node->flat_size)
+            throw::std::invalid_argument("Index out of size");
+        return node->data[flat_index];
+    }
+
     const std::vector<T>& get_data() const 
     {
         return node->data;
@@ -133,6 +162,40 @@ class Tensor
     std::vector<T>& get_data() 
     {
         return node->data;
+    }
+
+    const std::shared_ptr<TensorNode<T>>& get_node() const 
+    {
+        return node;
+    }
+
+    std::shared_ptr<TensorNode<T>>& get_node() 
+    {
+        return node;
+    }
+
+    const std::vector<std::shared_ptr<TensorNode<T>>>& get_operand() const 
+    {
+        return node->operand;
+    }
+
+    std::vector<std::shared_ptr<TensorNode<T>>>& get_operand() 
+    {
+        return node->operand;
+    }    
+
+    const std::size_t& get_shape(const std::size_t flat_index) const 
+    {
+        if(flat_index >= node->flat_size)
+            throw::std::invalid_argument("Index out of size");
+        return node->shape[flat_index];
+    }
+
+    std::size_t& get_shape(const std::size_t flat_index) 
+    {
+        if(flat_index >= node->flat_size)
+            throw::std::invalid_argument("Index out of size");
+        return node->shape[flat_index];
     }
 
     const std::vector<std::size_t>& get_shape() const 
@@ -145,6 +208,20 @@ class Tensor
         return node->shape;
     }
 
+    const std::size_t& get_stride(const std::size_t flat_index) const 
+    {
+        if(flat_index >= node->flat_size)
+            throw::std::invalid_argument("Index out of size");
+        return node->stride[flat_index];
+    }
+
+    std::size_t& get_stride(const std::size_t flat_index) 
+    {
+        if(flat_index >= node->flat_size)
+            throw::std::invalid_argument("Index out of size");
+        return node->stride[flat_index];
+    }
+
     const std::vector<std::size_t>& get_stride() const 
     {
         return node->stride;
@@ -154,6 +231,12 @@ class Tensor
     {
         return node->stride;
     }
+
+    bool isFullOfZero() const
+    {
+        return node->isFullOfZero;
+    }
+  
 
     template<typename... Indices>
     const T& operator()(Indices... index) const
